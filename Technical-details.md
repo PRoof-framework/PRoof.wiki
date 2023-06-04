@@ -26,7 +26,7 @@ With DNNRoof, TensorRT model conversion takes up most of the profiling time (xx%
 
 ## BERT model evaluation
 
-We evaluate BERT as a typical NLP model on A100. Specifically, on distilbert-base-uncased-finetuned-sst-2-english (fp32, batch size 128, token length 512), DNNRoof results in -23.8% and -2.8% errors in predictions of FLOPs and memory access, respectively. BERT reaches 85.87 TFLOPS and 780.12 GB/s on Nvidia A100. In layer-wise roofline, we found the memory copy OPs take about 30% of time, most of remains time has taken by MatMul OP, MatMul over 140 TFLOPS takes about 50% time, leading to a relatively high overall efficiency of the model.
+We evaluate BERT as a typical NLP model on A100. Specifically, on distilbert-base-uncased-finetuned-sst-2-english (fp32, batch size 128, token length 512), DNNRoof results in -23.8% and -2.8% errors in predictions of FLOPs and memory access, respectively. BERT reaches 85.87 TFLOPS and 780.12 GB/s on Nvidia A100. In layer-wise roofline, we found the memory copy OPs (yellow) take about 30% of time, most of remains time has taken by MatMul OP (green), MatMul over 140 TFLOPS takes about 50% time, leading to a relatively high overall efficiency of the model.
 
 ![roofline](https://github.com/DNNRoof/DNNRoof/assets/131565613/dbb32b5d-a4f5-490a-8fd6-3059acaf30e3)
 
