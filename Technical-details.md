@@ -1,0 +1,33 @@
+## Comparison to other DL profiling tools
+
+DLProf only profiles the latency of each layer without providing FLOPs and memory access amounts. DPro supports measuring memory access amount with OP fusion optimization. But it only supports training frameworks (e.g., Tensorflow) and can't provide FLOPs and memory access amount of the fused OP within the inference runtime. We will provide a table to compare the existing profiling tools in our final paper.
+
+## Error handling of layer mapping
+
+In a few cases, the backend workflow may fail to exactly match the backend layer to the original layer. For one or more sequential unmatched backend layers, we leverage *effort fusion* with constraints on data dependencies of the corresponding unmatched subgraphs and treat them as the approximation of the actual operator fusion, which is proved to be accurate enough in Section 4.3.
+
+
+## TensorRT model conversion overheads
+
+With DNNRoof, TensorRT model conversion takes up most of the profiling time (xx% in average within Table 3). The detailed evaluation breakdowns of standard model conversion and end-to-end inference time are listed below.
+
+| model | Model convert time (s) | Analytical model Prof. time (s) | NCU Prof. time (s)|
+| --- | --- | --- | ---|
+|efficientnetv2_rw_s fp16|
+|efficientnetv2_rw_s fp32|
+|mobilenetv2_100 fp16|
+|mobilenetv2_100 fp32|
+|resnet50 fp16|
+|resnet50 fp32|
+|mixer_b16_224 fp16|
+|mixer_b16_224 fp32|
+
+
+
+## BERT model evaluation
+
+We evaluate BERT as a typical NLP model on A100. Specifically, on distilbert-base-uncased-finetuned-sst-2-english (fp32, batch size 128, token length 512), DNNRoof results in -23.8% and -2.8% errors in predictions of FLOPs and memory access, respectively. BERT reaches 85.87 TFLOPS and 780.12 GB/s on Nvidia A100. In layer-wise roofline, we found the memory copy OPs take about 30% of time, most of remains time has taken by MatMul OP, MatMul over 140 TFLOPS takes about 50% time, leading to a relatively high overall efficiency of the model.
+
+![roofline](https://github.com/DNNRoof/DNNRoof/assets/131565613/dbb32b5d-a4f5-490a-8fd6-3059acaf30e3)
+
+
