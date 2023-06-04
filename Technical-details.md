@@ -9,18 +9,18 @@ In a few cases, the backend workflow may fail to exactly match the backend layer
 
 ## TensorRT model conversion overheads
 
-With DNNRoof, TensorRT model conversion takes up most of the profiling time (xx% in average within Table 3). The detailed evaluation breakdowns of standard model conversion and end-to-end inference time are listed below.
+With DNNRoof, TensorRT model conversion takes up most of the profiling time (90.6% in average within Table 3). The detailed evaluation breakdowns of standard model conversion and end-to-end inference time are listed below.
 
 | model | Model convert time (s) | Analytical model Prof. time (s) | NCU Prof. time (s)|
 | --- | --- | --- | ---|
-|efficientnetv2_rw_s fp16|
-|efficientnetv2_rw_s fp32|
-|mobilenetv2_100 fp16|
-|mobilenetv2_100 fp32|
-|resnet50 fp16|
-|resnet50 fp32|
-|mixer_b16_224 fp16|
-|mixer_b16_224 fp32|
+|efficientnetv2_rw_s fp16|388|401|1141|
+|efficientnetv2_rw_s fp32|173|191|1949|
+|mobilenetv2_100 fp16|182|194|664|
+|mobilenetv2_100 fp32|130|147|448|
+|resnet50 fp16|138|150|379|
+|resnet50 fp32|67|84|338|
+|mixer_b16_224 fp16|335|354|1098|
+|mixer_b16_224 fp32|151|170|895|
 
 
 
