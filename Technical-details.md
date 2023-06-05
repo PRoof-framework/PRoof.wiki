@@ -24,11 +24,15 @@ With DNNRoof, TensorRT model conversion takes up most of the profiling time (90.
 
 
 ## Model inference performance optimization case study with DNNRoof
-ShuffleNet V2 is a lightweight CNN network with state-of-the-art in terms of speed and accuracy tradeoff, but using DNNRoof we discoverd there are still rooms for the increasing of speed without the drop of accuracy.
+ShuffleNet V2 is a lightweight CNN network with state-of-the-art in terms of speed and accuracy tradeoff, but using DNNRoof we discoverd there are still rooms for the increasing of speed without the drop of accuracy on some particular hardware.
 
-With DNNRoof, We found the ineffiency of depth-wise Conv in the early stages, we add a simple optimization of replace the depth-wise and point-wise Conv combination with a standard Conv in the Stage2 of the model. This produced 1.7% increase of inference latency on Nvidia A100 (fp16, batch size 128), with the potential increment of accuracy with the standard Conv.
+With DNNRoof, We found the ineffiency of depth-wise Conv in the early stages, we add a simple optimization of replace the depth-wise and point-wise Conv combination with a standard Conv in the Stage2 of the model. This produced 1.7% increase of inference latency (3.1214ms vs 3.1762ms) on Nvidia A100 (fp16, batch size 128), with the potential increment of accuracy with the standard Conv.
 
+In the original model, the depth-wise Conv in stage2 is marked red, the point-wise Conv in stage2 is marked green. We could seen these depth-wise Conv is having a low FLOPS (float operations per second) because of their low arithmetic intensity. (the accumulate of layer latency is not same with the end-to-end latency due to the overhead of the TensorRT's integrated layer profiler).
+![shufflenet_v2_x1_0-fp16](https://github.com/DNNRoof/DNNRoof/assets/131565613/9d148aa6-bce4-4295-9172-64d9db193b7b)
 
+In our modified model, we replace these depth-wise and point-wise Conv with a standard Conv (green), the time saved by the removal of depth-wise Conv can covered up the increased latency by the higher FLOPs (total amount of float operations) of the standard Conv.
+![shufflenet_v2_x1_0-mod2-fp16](https://github.com/DNNRoof/DNNRoof/assets/131565613/2c8303fd-d001-4bc2-87fd-0ac112c3a644)
 
 
 ## BERT model evaluation
