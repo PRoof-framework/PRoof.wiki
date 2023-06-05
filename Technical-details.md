@@ -23,6 +23,13 @@ With DNNRoof, TensorRT model conversion takes up most of the profiling time (90.
 |mixer_b16_224 fp32|151|170|895|
 
 
+## Model inference performance optimization case study with DNNRoof
+ShuffleNet V2 is a lightweight CNN network with state-of-the-art in terms of speed and accuracy tradeoff, but using DNNRoof we discoverd there are still rooms for the increasing of speed without the drop of accuracy.
+
+With DNNRoof, We found the ineffiency of depth-wise Conv in the early stages, we add a simple optimization of replace the depth-wise and point-wise Conv combination with a standard Conv in the Stage2 of the model. This produced 1.7% increase of inference latency on Nvidia A100 (fp16, batch size 128), with the potential increment of accuracy with the standard Conv.
+
+
+
 
 ## BERT model evaluation
 
