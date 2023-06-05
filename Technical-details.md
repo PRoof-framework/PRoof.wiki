@@ -24,15 +24,35 @@ With DNNRoof, TensorRT model conversion takes up most of the profiling time (90.
 
 
 ## Model inference performance optimization case study with DNNRoof
-ShuffleNet V2 is a lightweight CNN network with state-of-the-art in terms of speed and accuracy tradeoff, but using DNNRoof we discovered there is still some room for the increase of speed without the drop of accuracy on some particular hardware.
+ShuffleNet V2 is a lightweight CNN network with state-of-the-art in terms of speed and accuracy tradeoff, but using DNNRoof we discovered there is still some room for the increase of speed without the drop of accuracy on some particular hardware. 
 
-With DNNRoof, We found the inefficiency of depth-wise Conv in the early stages, we add a simple optimization of replacing the depth-wise and point-wise Conv combination with a standard Conv in the Stage2 of the model. This produced a 1.7% increase in inference latency (3.1214ms vs 3.1762ms) on Nvidia A100 (fp16, batch size 128), with the potential increment of accuracy with the standard Conv.
+On Nvidia A100 (A100-PCIE-40G, TensorRT, fp16, batch size 128), with the DNNRoof's end-to-end profiling, we noticed the ShuffleNet V2 x1.0 model only reached 11.847 TFLOPS, while the runtime's roof tested by DNNRoof and the theoretical announced by the vendor is 276.168 TFLOPS and 312 TFLOPS.
 
-In the original model, the depth-wise Conv in stage2 is marked red, and the point-wise Conv in stage2 is marked green. We could see these depth-wise Conv is having a low FLOPS (float operations per second) because of its low arithmetic intensity. (the accumulation of layer latency is not the same as the end-to-end latency due to the overhead of the TensorRT's integrated layer profiler).
-![shufflenet_v2_x1_0-fp16](https://github.com/DNNRoof/DNNRoof/assets/131565613/9d148aa6-bce4-4295-9172-64d9db193b7b)
+With DNNRoof, we found the main reason for the inefficiency is the Shuffle operation itself, then we optimized Shuffle Net V2 by replacing some Shuffle operations with a full-sized Conv pipeline, which reached a 21.41% interference latency speedup (2.4817ms vs 3.1578ms), with the potential increment of accuracy with the larger sized Conv.
 
-In our modified model, we replace these depth-wise and point-wise Conv with a standard Conv (green), the time saved by the removal of depth-wise Conv can cover up the increased latency by the higher FLOPs (total amount of float operations) of the standard Conv.
-![shufflenet_v2_x1_0-mod2-fp16](https://github.com/DNNRoof/DNNRoof/assets/131565613/2c8303fd-d001-4bc2-87fd-0ac112c3a644)
+In the analysis of the original model, we performed a layer-wise roofline analysis with DNNRoof. In the following figure, each point has represented a layer in the model, the deeper color represents a higher timeshare of the whole network inference. The Latency distribution shows the latency distribution of layers in the roofline chart aligned with X or Y axes for a clear view of their time cost share. We marked different types of layers in different colors.
+
+The depth-wise Conv layers are marked orange, and the other Conv layers (mainly point-wise) are red, they contribute the majority of FLOPs (total amount of float operations), but only takes about 40% of total latency. The most time is taken by the Transpose layer (blue) and the data copy layer (green), which is mainly produced by the Shuffle operation in the Shuffle Net v2.
+
+![shufflenet_v2_x1_0-fp16-128](https://github.com/DNNRoof/DNNRoof/assets/131565613/a90059a3-0d57-4211-854c-41f739d2c118)
+
+The Shuffle operation is the main idea of the ShuffleNet family, is used to reduce Conv FLOPs with a partition of the activation's channels, then use the Shuffle operation to mix up the channels to keep the accuracy. But the Shuffle operation is implemented by the Transpose and data copy layers in model runtime, which are memory-intensive operations, which introduced a trade-off problem between the compute and memory bandwidth.
+
+Considering the Nvidia A100 is a powerful GPU with a high peak FLOPS with rather limited memory bandwidth, the idea for optimization is to trade off the FLOPs saving in exchange for a lower memory access amount. We can perform this by doing a full channels Conv pipeline in some stage of the network, making us able to remove the corresponding Shuffle operation without an accuracy drop.
+
+After some testing, we found out to remove the Shuffle operation in Stage 2.1 to 2.3, 3.1 to 3.7, and 4.1 to 4.3 with full channels Conv, while keeping the Shuffle operation in Stage 2.0, 3.0, and 4.0 (the down-sampling stages of the network), will achieve the lowest inference latency on our environment. We compared their performance characters in the following table:
+
+| Model | Batch size | Latency | Achieved TFLOPS | Achieved memory bandwidth (GB/s) | Total FLOPs (G) | Total memory access amount (MB) |
+|-|-|-|-|-|-|-|
+|Original| 128| 3.1578| 11916.6390| 545.6264| 37.629| 1722.959|
+|Modified| 128| 2.4817| 36774.4243| 695.5578| 91.263| 1726.176|
+
+We noticed the total memory access amount is not decreased, but it performs a better utilization of the memory bus (about 1500GB/s at peak). And the FLOPs of the Conv layers increased, but they also reached a higher FLOPS on the GPU because of their larger channel size.
+
+The following figure shows the roofline chart of the optimized model, we cound found that the time spend on memory-intensive operations has a significant reduction.
+
+![shufflenet_v2_x1_0-mod3 4-fp16-128](https://github.com/DNNRoof/DNNRoof/assets/131565613/afad6f81-1b3c-4f1c-8b26-8ad232fd7fce)
+
 
 
 ## BERT model evaluation
