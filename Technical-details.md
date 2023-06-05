@@ -34,6 +34,8 @@ In the analysis of the original model, we performed a layer-wise roofline analys
 
 The depth-wise Conv layers are marked orange, and the other Conv layers (mainly point-wise) are red, they contribute the majority of FLOPs (total amount of float operations), but only takes about 40% of total latency. The most time is taken by the Transpose layer (blue) and the data copy layer (green), which is mainly produced by the Shuffle operation in the Shuffle Net v2.
 
+(the sum of the layer latencies in the latency distribution graph is differ from the end-to-end latency due to the overhead of the TensorRT's integrated layer profiler)
+
 ![shufflenet_v2_x1_0-fp16-128](https://github.com/DNNRoof/DNNRoof/assets/131565613/a90059a3-0d57-4211-854c-41f739d2c118)
 
 The Shuffle operation is the main idea of the ShuffleNet family, is used to reduce Conv FLOPs with a partition of the activation's channels, then use the Shuffle operation to mix up the channels to keep the accuracy. But the Shuffle operation is implemented by the Transpose and data copy layers in model runtime, which are memory-intensive operations, which introduced a trade-off problem between the compute and memory bandwidth.
